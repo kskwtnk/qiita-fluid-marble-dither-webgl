@@ -8,8 +8,8 @@ async function init() {
   const gl = canvas.getContext("webgl2");
 
   // シェーダーのソースコードを読み込む
-  const vertexShaderSource = await loadShader("./pixel-noise.vert");
-  const fragmentShaderSource = await loadShader("./pixel-noise.frag");
+  const vertexShaderSource = await loadShader("./fluid-marble-dither.vert");
+  const fragmentShaderSource = await loadShader("./fluid-marble-dither.frag");
 
   const vertexShader = gl.createShader(gl.VERTEX_SHADER);
   gl.shaderSource(vertexShader, vertexShaderSource);
@@ -42,8 +42,20 @@ async function init() {
   gl.enableVertexAttribArray(positionAttributeLocation);
   gl.vertexAttribPointer(positionAttributeLocation, 2, gl.FLOAT, false, 0, 0);
 
+  // uniform locationの取得
+  const uTimeLocation = gl.getUniformLocation(shaderProgram, "uTime");
+
+  let startTime = Date.now();
+
   // 描画
   function drawScene() {
+    // 時間の更新
+    const currentTime = Date.now();
+    const elapsedTime = (currentTime - startTime) * 0.001; // 秒単位に変換
+
+    // uniformsの設定
+    gl.uniform1f(uTimeLocation, elapsedTime);
+
     gl.clearColor(0.0, 0.0, 0.0, 1.0);
     gl.clear(gl.COLOR_BUFFER_BIT);
     gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
@@ -54,7 +66,12 @@ async function init() {
     canvas.width = window.innerWidth;
     canvas.height = window.innerHeight;
     gl.viewport(0, 0, canvas.width, canvas.height);
+  }
+
+  // アニメーションループ
+  function animate() {
     drawScene();
+    requestAnimationFrame(animate);
   }
 
   // ウィンドウリサイズイベントに対するリスナーを設定
@@ -62,6 +79,9 @@ async function init() {
 
   // 初期表示時にもリサイズを実行
   resizeCanvasToDisplaySize();
+
+  // アニメーション開始
+  animate();
 }
 
 // DOMContentLoadedイベントで初期化
